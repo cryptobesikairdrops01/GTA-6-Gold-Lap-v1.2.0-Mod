@@ -3,5 +3,8 @@
 *.asi
 *.dll
 *.exe
+*.obj
+*.exp
+*.lib
 Thumbs.db
 .DS_Store

@@ -10,17 +10,18 @@ The QR contains only the address. Verify the asset, network and address before s
 
 ![Gold Lap for GTA 6 story mode. Hold RT + A.](gold-lap.png)
 
-<h1 align="center">GTA 6 · Gold Lap v1.2.0 Mod</h1>
+<h1 align="center">GTA 6 · Gold Lap v1.3.0 Mod</h1>
 
 <p align="center">
-  <a href="https://github.com/cryptobesikairdrops01/GTA-6-Gold-Lap-v1.2.0-Mod/releases/download/v1.2.0/Gold-Lap-1.2.0.zip"><strong>⬇ Download Gold Lap v1.2.0 (.zip)</strong></a> &nbsp; · &nbsp;
+  <a href="https://github.com/cryptobesikairdrops01/GTA-6-Gold-Lap-v1.2.0-Mod/releases/download/v1.3.0/Gold-Lap-1.3.0.zip"><strong>⬇ Download Gold Lap v1.3.0 (.zip)</strong></a> &nbsp; · &nbsp;
+  <a href="#challenge-timers">Challenge timers</a> &nbsp; · &nbsp;
   <a href="#install">Install guide</a> &nbsp; · &nbsp;
   <a href="https://github.com/0x000NULL/vicehook/releases/tag/v0.38.1">Get ViceHook</a>
 </p>
 
 **Last corner. Three cars ahead. Hold RT + A.** The engines around you blow while your own keeps pulling. Stay on the throttle, take the gap and go for gold. Release either button to stop new bursts.
 
-Gold Lap gives you an edge in the chase for gold across GTA VI's story-mode races. It affects other cars and motorcycles, including traffic. You still have to hit the checkpoints, beat the clock and meet each race's medal requirements.
+Gold Lap now targets cars, motorcycles and ATVs. Chasing a medal on foot? Tap **LT + A** to freeze supported challenge timers. Tap it again to keep going from the time you had. You still have to hit the checkpoints and meet each event's medal requirements.
 
 **Windows** · GTA VI 1.0.2.1 · VODKA Continued · ViceHook 0.38.1 · English / Русский
 
@@ -30,6 +31,7 @@ Gold Lap gives you an edge in the chase for gold across GTA VI's story-mode race
 | --- | --- |
 | Hold **RT + A** | Disable other engines while you hold both controls. RT stays available for acceleration. |
 | Release **RT** or **A** | Stop new bursts immediately. Already disabled engines stay off. |
+| Press **LT + A** | Pause or resume script timers. Works on foot and in a vehicle. Release A between presses. |
 | **Page Up** | Trigger one wave. You can switch the keyboard to toggle mode in Settings. |
 | **Page Down** | Assign a new key or gamepad combination without opening Settings. |
 
@@ -37,8 +39,8 @@ Gold Lap gives you an edge in the chase for gold across GTA VI's story-mode race
 
 1. Close the game. In VODKA Continued, make sure native mods are enabled.
 2. Use [ViceHook 0.38.1 for Windows x64](https://github.com/0x000NULL/vicehook/releases/tag/v0.38.1). For a minimal setup, copy `ViceHook.dll` and `ViceLua.asi` from its `bin` folder into the launcher's `mods` folder. If you already run Lua mods through a compatible ViceMenu or ViceLua, keep your existing loader.
-3. Extract [Gold-Lap-1.2.0.zip](https://github.com/cryptobesikairdrops01/GTA-6-Gold-Lap-v1.2.0-Mod/releases/download/v1.2.0/Gold-Lap-1.2.0.zip). Copy the entire [engine-pop folder](mods/scripts/engine-pop) from the archive into `mods/scripts/` next to the launcher. Keep the folder name and include `support.png`.
-4. Start story mode and open **Settings → Gold Lap → Show controls**. Return to gameplay to see your bindings. Get in a car or on a motorcycle before using the mod.
+3. Extract [Gold-Lap-1.3.0.zip](https://github.com/cryptobesikairdrops01/GTA-6-Gold-Lap-v1.2.0-Mod/releases/download/v1.3.0/Gold-Lap-1.3.0.zip). Place `GoldLapTimer.asi` next to `ViceHook.dll` in the launcher's `mods` folder. Copy the entire [engine-pop folder](mods/scripts/engine-pop) into `mods/scripts/`. Keep your existing `config.ini` when upgrading.
+4. Start story mode and open **Settings → Gold Lap → Show controls**. Return to gameplay to see your bindings. Get in a vehicle for engine bursts. The timer control also works on foot.
 
 The installed folder should look like this.
 
@@ -48,6 +50,7 @@ VODKA/
 └── mods/
     ├── ViceHook.dll
     ├── ViceLua.asi
+    ├── GoldLapTimer.asi
     └── scripts/
         └── engine-pop/
             ├── config.ini
@@ -56,10 +59,19 @@ VODKA/
             ├── manifest.ini
             ├── support.lua
             ├── support.png
+            ├── timer.lua
             └── traffic.lua
 ```
 
-**Upgrading from Engine Pop?** Gold Lap uses the same folder and configuration section. Update the existing copy. To keep custom bindings, save your `config.ini` first. Set `Pad=RT+A` to use the new default, or select **Reset controls** to restore both defaults.
+**Upgrading from 1.2.0?** Back up `config.ini` before updating. Keep the same `engine-pop` folder and add the new ASI file. GitHub's automatic source archives omit the compiled ASI. To roll back, close the game, remove `GoldLapTimer.asi` and replace `engine-pop` with the copy from [v1.2.0](https://github.com/cryptobesikairdrops01/GTA-6-Gold-Lap-v1.2.0-Mod/releases/tag/v1.2.0).
+
+## Challenge timers
+
+Start the timed part of the challenge first. Hold **LT**, tap **A** and look for the gold **TIMER PAUSED** label. Tap **A** again with **LT** held to resume. **Settings → Gold Lap → Resume timers** is a backup if you disconnect the controller. If you already bound LT + A to engine bursts, the timer uses RT + A instead.
+
+The experimental timer module targets the two game clocks used by scripts across story mode, including races and on-foot activities. It leaves driving, shooting and physics running. It can also hold up scripted delays, objective transitions and starting lights. Resume before crossing the finish line or if a checkpoint stops responding. The label confirms the clock mode. Events using independent clocks or accumulated frame time may still count down.
+
+Timers resume on a detected mission end, death, loading, character switch or Lua reload. A lost controller script cannot hold the clocks indefinitely. Reloading all ASI plugins or restarting the game clears any stored time offset. Avoid using another timer mod at the same time.
 
 ## Settings
 
@@ -74,16 +86,18 @@ Settings are saved in `mods/scripts/engine-pop/config.ini`. Choose `Language=en`
 
 ## What to expect
 
-- The mod targets cars and motorcycles in small batches, including parked vehicles. It checks which vehicle you're using before each burst. You can still take damage from collisions.
+- The mod targets cars, motorcycles and quad bikes in small batches, including parked vehicles. It checks which vehicle you're using before each burst. You can still take damage from collisions.
 - If you take over a vehicle disabled by Gold Lap, the mod tries to restore its previous engine health during the same session. Your previous ride becomes eligible once you switch.
 - On foot, new bursts stop. Bicycles, aircraft and boats are excluded. [ViceHook can only list vehicles the game exposes to scripts](https://github.com/0x000NULL/vicehook/blob/v0.38.1/docs/wiki/lua-spawning.md). Gold Lap also looks for vehicles through their occupants, but some traffic may be missed.
-- Mission vehicles can be affected. Use the mod in free roam or races where stopping another vehicle won't break an objective. Gold Lap does not edit medals, timers or save files.
+- Mission vehicles can be affected. Use the mod in free roam or races where stopping another vehicle won't break an objective. Gold Lap leaves medals and save files untouched.
 
 ## Troubleshooting and removal
 
 If the tab is missing, look for `Gold Lap ready` in `mods/ViceHook.log`. Check that the loader and Lua host are enabled, that the folder contains `main.lua` directly, and that there is only one copy. If the QR is missing, keep `support.png` next to `support.lua`.
 
-To uninstall, close the game and move `mods/scripts/engine-pop` out of `scripts`. Leave shared loaders in place for other mods.
+If the timer command gets no reply, check for `GoldLapTimer 1.3.0 ready` in the same log. The ASI checks the game build and both clock handlers before the first pause. A mismatch or conflict disables the timer feature. Engine bursts work without the ASI.
+
+To uninstall, close the game and move `mods/GoldLapTimer.asi` and `mods/scripts/engine-pop` out of the mods folder. Leave shared loaders in place for other mods.
 
 ## Development
 
@@ -93,4 +107,14 @@ The source is in [mods/scripts/engine-pop](mods/scripts/engine-pop). To run the 
 lua /path/to/ViceHook/templates/lua/tools/test.lua tests/test.lua
 ```
 
-The suite uses a simulated game world. It covers targeting, vehicle changes, controller input, rebinding, localization and the support card. It cannot verify race results in the game.
+The suite uses a simulated game world. It covers targeting, vehicle changes, controller input, rebinding, localization, timer events and the support card. It cannot verify race results in the game.
+
+To build the ASI from source, use an x64 Visual Studio developer prompt and set `VICE_SDK` to the SDK folder of ViceHook 0.38.1.
+
+```bat
+cl /std:c++17 /EHsc /O2 /MT /W4 /WX /LD /I"%VICE_SDK%\inc" native\GoldLapTimer.cpp "%VICE_SDK%\lib\ViceHook.lib" /link /INCREMENTAL:NO /OUT:GoldLapTimer.asi
+cl /std:c++17 /EHsc /O2 /MT /W4 /WX tests\clock_test.cpp /Fe:clock-test.exe
+clock-test.exe
+```
+
+The module uses the [ViceHook plugin API](https://github.com/0x000NULL/vicehook/blob/v0.38.1/sdk/inc/main.h). Build-specific clock behavior and handler locations are documented by maqrashi in [Kerosene PR 536](https://github.com/ACDevkit/Kerosene/pull/536). The timer implementation here uses independent atomic rules, a Lua heartbeat and ViceHook events. Native names and IDs come from GTA VI NativeDB via [ViceHook](https://github.com/0x000NULL/vicehook/blob/v0.38.1/NOTICE.md), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
