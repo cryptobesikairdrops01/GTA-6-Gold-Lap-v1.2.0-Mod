@@ -1,4 +1,12 @@
-# Gold Lap 1.3.0
+# Gold Lap 1.3.1
+
+- Fixed a startup conflict that could make LT + A report that the timer was unavailable after a long VODKA Continued load. Restart the game after replacing the ASI.
+- Added specific messages for unsupported versions, busy game states and timer conflicts. The log now identifies the affected clock and records script reads during a pause.
+- Added **Language / Язык** in **Settings → Gold Lap**. New installs start in English. Switching to Russian or back updates the menu, notifications, timer badge and support card without changing any controls.
+- Combined the two keyboard actions into one switch to keep all controls within the eight available menu rows.
+- Confirmed pause and resume in story mode after a long load. Both clocks were read by game scripts. Some challenges may use independent timers.
+
+## Gold Lap 1.3.0
 
 - Hold RT + A to disable other quad bikes as well as cars and motorcycles. Your current vehicle remains excluded.
 - Press LT + A once to pause supported story-mode timers and again to resume, even on foot. The new GoldLapTimer.asi module is required for this feature.
