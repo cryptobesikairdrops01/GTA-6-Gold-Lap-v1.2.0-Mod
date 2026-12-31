@@ -550,7 +550,7 @@ test("without an ASI response there is a warning, no paused badge and engines st
   car(8)
   pad({a=true,lt=1},95)
   eq(commands("toggle"),1)
-  ok(fake.last_note():find("GoldLapTimer.asi",1,true))
+  eq(fake.last_note(),"No reply from GoldLapTimer.asi")
   eq(#fake.draws,0)
   pad(nil,1)
   pad({a=true,rt=1},20)
@@ -573,6 +573,24 @@ test("a legacy LT+A engine binding moves the timer to RT+A without rewriting con
   eq(commands("toggle"),1)
 end)
 
+test("timer refusals show an actionable reason, permit retry and never draw a pause badge",function()
+  scene(true,"en")
+  for i,reason in ipairs({"busy","unsupported","conflict","read_error"}) do
+    pad({lt=1,a=true},2)
+    eq(commands("toggle"),i)
+    acknowledge(reason)
+    pad({},2)
+    local detail=({busy="have control",unsupported="requires GTA VI 1.0.2.1",conflict="other timer mods",read_error="Cannot read timer"})[reason]
+    ok(fake.last_note():find(detail,1,true),reason .. " reason missing")
+    eq(#fake.draws,0)
+  end
+  pad({lt=1,a=true},2)
+  eq(commands("toggle"),5)
+  acknowledge("paused")
+  pad({},2)
+  ok(#fake.draws>0)
+end)
+
 test("Russian controls and overlay show both combos, a safety release clears the badge",function()
   scene(true,"ru")
   pick("Показать настройки")
@@ -587,6 +605,107 @@ test("Russian controls and overlay show both combos, a safety release clears the
   pad({},3)
   eq(#fake.draws,0)
   ok(fake.last_note():find("автоматически",1,true))
+end)
+
+test("shipped config uses English menus, timer messages and the pause badge",function()
+  scene(true,"ru")
+  local file = assert(io.open(MOD .. "/config.ini","r"))
+  fake.files["config.ini"] = file:read("*a")
+  file:close()
+  restart()
+  local expected = {
+    ["Support the author · QR"]=true, ["Bind controller combo"]=true,
+    ["Bind keyboard key"]=true, ["Language / Язык · English"]=true,
+    ["Keyboard · toggle"]=true, ["Show controls"]=true,
+    ["Resume timers"]=true, ["Reset controls"]=true
+  }
+  for _,row in pairs(fake.settings_rows) do
+    ok(expected[row.label],"unexpected menu row " .. row.label)
+    expected[row.label] = nil
+  end
+  eq(next(expected),nil)
+  pick("Show controls")
+  ok(fake.last_note():find("LT+A · timer",1,true))
+  pad({lt=1,a=true},1)
+  acknowledge("paused")
+  pad({},2)
+  eq(fake.last_note(),"Timers paused · LT+A")
+  eq(fake.draws[2].text,"TIMER PAUSED  ·  LT+A")
+  pick("Resume timers")
+  acknowledge("running")
+  pad({},2)
+  eq(fake.last_note(),"Timers resumed")
+  acknowledge("paused")
+  acknowledge("auto")
+  pad({},2)
+  eq(fake.last_note(),"Timers resumed automatically")
+  acknowledge("unavailable")
+  pad({},2)
+  eq(fake.last_note(),"Timer control unavailable · Check ViceHook.log")
+end)
+
+test("language changes on the next frame, keeps a paused timer and survives restart",function()
+  scene(true,"en")
+  fake.files["config.ini"]="[EnginePop]\nKey=F8\nPad=RT+B\nContinuous=1\n"
+  restart()
+  acknowledge("paused")
+  pad({},2)
+  ok(fake.draws[2].text:find("TIMER PAUSED",1,true))
+  pick("Language / Язык · English")
+  pad({},2)
+  eq(fake.last_note(),"Язык · Русский")
+  ok(fake.draws[2].text:find("ТАЙМЕР НА ПАУЗЕ",1,true))
+  eq(commands("resume"),0)
+  pick("Показать настройки")
+  for _,s in ipairs({"F8","RT+B","вкл/выкл","LT+A"}) do ok(fake.last_note():find(s,1,true)) end
+  for _,s in ipairs({"Language=ru","Key=F8","Pad=RT+B","Continuous=1"}) do
+    ok(fake.files["config.ini"]:find(s,1,true))
+  end
+  acknowledge("running")
+  pad({},2)
+  eq(fake.last_note(),"Таймеры запущены")
+  restart()
+  pick("Language / Язык · Русский")
+  fake.frame(2)
+  eq(fake.last_note(),"Language · English")
+  ok(fake.files["config.ini"]:find("Language=en",1,true))
+  pick("Show controls")
+  ok(fake.last_note():find("LT+A · timer",1,true))
+  restart()
+  pick("Keyboard · one wave")
+  fake.frame(2)
+  pick("Keyboard · toggle")
+end)
+
+test("repeated language switches keep eight unique rows and translate the QR and engine messages",function()
+  scene(true,"en")
+  for i=1,10 do
+    pick(i%2==1 and "Language / Язык · English" or "Language / Язык · Русский")
+    fake.frame(2)
+    local seen,n={},0
+    for _,row in pairs(fake.settings_rows) do
+      ok(not seen[row.label])
+      seen[row.label]=true
+      n=n+1
+    end
+    eq(n,8)
+  end
+  pick("Language / Язык · English")
+  fake.frame(2)
+  pick("Поддержать автора · QR")
+  fake.frame(3)
+  local translated = false
+  for _,draw in ipairs(fake.draws) do
+    if draw.text=="Поддержать автора" then translated=true end
+  end
+  ok(translated)
+  tap("ESCAPE")
+  fake.enter(nil)
+  toggle()
+  ok(fake.last_note():find("Сядь",1,true))
+  pick("Сбросить настройки")
+  fake.frame(2)
+  ok(fake.files["config.ini"]:find("Language=ru",1,true))
 end)
 
 test("reloading a paused mod asks the timer plugin to resume",function()
