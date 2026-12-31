@@ -1,0 +1,7 @@
+*.log
+*.zip
+*.asi
+*.dll
+*.exe
+Thumbs.db
+.DS_Store
