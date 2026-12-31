@@ -4,7 +4,9 @@
 #define NOMINMAX
 #include <main.h>
 #include <intrin.h>
+#include <cstdio>
 #include <cstring>
+#include <mutex>
 #include "clock.h"
 
 namespace {
@@ -21,6 +23,8 @@ constexpr uint64_t signatures[] = {0x1e14513950fefe89ULL, 0xd8f02973b352bc33ULL}
 Clock clocks[2];
 void* original[2]{};
 int handles[2]{};
+std::mutex installLock;
+std::atomic<bool> answered[2]{{false}, {false}};
 bool paused = false;
 bool heartbeat = false;
 uint32_t started;
@@ -42,20 +46,44 @@ template<int I> __declspec(noinline) void sample(void* context) {
     if (call.argc < 0 || !call.result) return;
     const uint32_t input = static_cast<uint32_t>(*call.result);
     *call.result = static_cast<int32_t>(Clock::read(rule, input));
+    if ((rule & Clock::stopped) && !answered[I].load(std::memory_order_relaxed))
+        answered[I].store(true, std::memory_order_relaxed);
 }
 
-bool attach() {
-    if (handles[0] && handles[1]) return true;
-    if (handles[0] || handles[1] || getGameVersion() != build) return false;
+// ViceHookOnLoad can overlap the script fiber. Only installation needs a
+// lock. Clock reads on the game's worker threads must never wait for it.
+enum class Install { ready, unsupported, conflict };
+Install attach() {
+    std::lock_guard<std::mutex> guard(installLock);
+    if (handles[0] && handles[1]) return Install::ready;
+    if (handles[0] || handles[1]) {
+        logLine("Gold Lap: incomplete timer registration. Restart the game.");
+        return Install::conflict;
+    }
+    if (getGameVersion() != build) {
+        logLine("Gold Lap: expected game build 1.0.2.1 (1794606036).");
+        return Install::unsupported;
+    }
     base = reinterpret_cast<uintptr_t>(getGameImage(&imageSize));
-    if (!base || imageSize != 0x0B06D000) return false;
+    if (!base || imageSize != 0x0B06D000) {
+        logLine("Gold Lap: game image missing or wrong size for 1.0.2.1.");
+        return Install::unsupported;
+    }
     uint8_t bytes[2][signatureSize];
     for (int i=0; i<2; ++i) {
         if (!nativeExists(nativeIds[i]) ||
-            !memRead(reinterpret_cast<void*>(base+positions[i]), bytes[i], signatureSize)) return false;
+            !memRead(reinterpret_cast<void*>(base+positions[i]), bytes[i], signatureSize)) {
+            logLine(i ? "Gold Lap: unscaled clock missing or unreadable." :
+                        "Gold Lap: GET_GAME_TIMER missing or unreadable.");
+            return Install::unsupported;
+        }
         uint64_t checksum = 14695981039346656037ULL;
         for (auto byte : bytes[i]) checksum = (checksum ^ byte) * 1099511628211ULL;
-        if (checksum != signatures[i]) return false;
+        if (checksum != signatures[i]) {
+            logLine(i ? "Gold Lap: unscaled clock handler changed. Check for other timer mods." :
+                        "Gold Lap: GET_GAME_TIMER handler changed. Check for a fallback tick or another timer mod.");
+            return Install::conflict;
+        }
     }
     const Handler callbacks[] = {sample<0>, sample<1>};
     for (int i=0; i<2; ++i) {
@@ -65,10 +93,13 @@ bool attach() {
         if (handles[i] <= 0) {
             handles[i] = 0;
             if (i == 1 && hookRemove(handles[0])) handles[0] = 0;
-            return false;
+            logLine(i ? "Gold Lap: ViceHook refused the unscaled clock." :
+                        "Gold Lap: ViceHook refused GET_GAME_TIMER.");
+            return Install::conflict;
         }
     }
-    return true;
+    logLine("Gold Lap: both timer handlers registered. Clocks run normally until a pause request.");
+    return Install::ready;
 }
 
 bool timeNow(uint32_t (&now)[2]) {
@@ -111,19 +142,34 @@ void update() {
         return;
     }
     const auto state = gameState(nullptr);
-    if (!paused && (state != 0 || !attach())) {
-        logLine("Gold Lap: timer unavailable. Check game state, 1.0.2.1 build and conflicting timer mods.");
-        report("\"unavailable\"");
-        return;
+    if (!paused) {
+        if (state != 0) {
+            char msg[96];
+            std::snprintf(msg, sizeof msg, "Gold Lap: pause blocked by game state 0x%08X.", unsigned(state));
+            logLine(msg);
+            report("\"busy\"");
+            return;
+        }
+        const Install status = attach();
+        if (status != Install::ready) {
+            report(status == Install::conflict ? "\"conflict\"" : "\"unsupported\"");
+            return;
+        }
     }
     uint32_t now[2]{};
     if (!timeNow(now)) {
         if (paused) request = Request::safety; // retry until the clocks can be read
-        else report("\"unavailable\"");
+        else {
+            logLine("Gold Lap: no result from a clock native.");
+            report("\"read_error\"");
+        }
         return;
     }
     if (!paused) {
-        for (int i=0; i<2; ++i) clocks[i].pause(now[i]);
+        for (int i=0; i<2; ++i) {
+            answered[i].store(false, std::memory_order_relaxed);
+            clocks[i].pause(now[i]);
+        }
         paused = true;
         started = now[1];
         logLine("Gold Lap: script timers paused");
@@ -143,7 +189,10 @@ void update() {
     }
     for (int i=0; i<2; ++i) clocks[i].resume(now[i]);
     paused = false;
-    logLine("Gold Lap: script timers resumed");
+    char msg[112];
+    std::snprintf(msg, sizeof msg, "Gold Lap: script timers resumed. Script reads while paused: scaled=%d unscaled=%d.",
+                  int(answered[0].load()), int(answered[1].load()));
+    logLine(msg);
     report(stop || op == Request::safety ? "\"auto\"" : "\"running\"");
     // Keep the offset until this session ends. Removing it here would
     // immediately charge a still-running challenge for the whole pause.
@@ -158,12 +207,26 @@ void run() {
             return;
         }
     }
-    logLine("GoldLapTimer 1.3.0 ready. Waiting for the first pause request.");
+    logLine("GoldLapTimer 1.3.1 ready. Waiting for the first pause request.");
     for (;;) {
         update();
         scriptWait(0);
     }
 }
+}
+
+// On this runner PLAYER_PED_ID drives the normal script tick. A long load
+// lets ViceHook 0.38.1 reserve GET_GAME_TIMER as a second tick after 20 s.
+// Register both handlers before then, outside DllMain. No native calls or
+// time changes here. Other runners may depend on that fallback tick.
+extern "C" __declspec(dllexport) void ViceHookOnLoad() {
+    char layer[256]{};
+    constexpr char runner[] = "VODKA (vodka-continued.exe;";
+    getLayerName(layer, sizeof layer);
+    if (_strnicmp(layer, runner, sizeof runner - 1) == 0) {
+        logLine("Gold Lap: registering timers at VODKA Continued startup.");
+        attach();
+    }
 }
 
 BOOL WINAPI DllMain(HMODULE module, DWORD reason, LPVOID) {
