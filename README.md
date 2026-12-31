@@ -8,7 +8,7 @@ The QR contains only the address. Verify the asset, network and address before s
 
 <br clear="right">
 
-![Gold Lap — a GTA 6 story mode racing mod. Hold RT + A.](gold-lap.png)
+![Gold Lap for GTA 6 story mode. Hold RT + A.](gold-lap.png)
 
 <h1 align="center">GTA 6 · Gold Lap v1.2.0 Mod</h1>
 
@@ -65,8 +65,8 @@ VODKA/
 
 Open **Settings → Gold Lap** and select an action. ViceHook runs Lua after you leave the pause screen.
 
-- **Bind controller combo** — Release the controls, then hold LT or RT with A, B, X, Y, a bumper, a stick click or a D-pad direction. Release the new combination before using it.
-- **Bind keyboard key** — Press a letter, number, function key or numpad key. Pick a key you don't already use for driving. Cancel with Esc or the controller's Back button.
+- Select **Bind controller combo** and release the controls. Hold LT or RT with A, B, X, Y, a bumper, a stick click or a D-pad direction. Release the new combination before using it.
+- Select **Bind keyboard key** and press a letter, number, function key or numpad key. Pick a key you don't already use for driving. Cancel with Esc or the controller's Back button.
 - **Keyboard · one wave** and **Keyboard · toggle** change how the keyboard behaves. The gamepad always uses hold-to-activate.
 - **Support the author · QR** opens a local card after you return to the game. Press **B** or **Esc** to close it. It also closes after one minute. Opening the card stops the engine effect. The game continues while the card is visible, so park first.
 
