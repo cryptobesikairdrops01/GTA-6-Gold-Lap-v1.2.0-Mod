@@ -1,6 +1,7 @@
 -- Gold Lap / story mode. Persist preferences, never an active wave.
 local traffic = require("traffic")
-local tr = require("language")
+local language = require("language")
+local tr = language.text
 local support = require("support")
 local timer = require("timer")
 local section = "EnginePop"
@@ -146,41 +147,70 @@ vh.on_key(function(name, down)
   held = key == action -- do not activate from this press or its auto-repeat
 end)
 
+local refreshSettings = false
 local function mode(on)
   stop()
   capture = nil
   if save("Continuous", on) then
     continuous = on
+    refreshSettings = true
     summary()
   end
+end
+
+local function changeLanguage()
+  local nextCode = tr("ru","en")
+  if not save("Language", nextCode) then return end
+  language.code = nextCode
+  refreshSettings = true
+  vh.notify(tr("Language · English","Язык · Русский"))
 end
 
 bind(keyName(vh.config.get(section, "Key", default)) or default)
 vh.hotkey("PAGEDOWN", function() startCapture(false) end)
 local tab, why = vh.settings_tab_add("Gold Lap")
-if tab then
-  vh.settings_row_add(tab, tr("Support the author · QR","Поддержать автора · QR"), function()
+local rows = {}
+local function addRow(label, callback)
+  local id, reason = vh.settings_row_add(tab, label, callback)
+  if id then rows[#rows+1] = id
+  else vh.log("Gold Lap: could not add " .. label .. " / " .. tostring(reason)) end
+end
+local function buildSettings()
+  -- Labels are fixed when a row is added. Rebuild after input dispatch,
+  -- keeping the same tab and respecting ViceHook's eight-row limit.
+  for _,id in ipairs(rows) do vh.settings_row_remove(id) end
+  rows = {}
+  addRow("Language / Язык · " .. tr("English","Русский"), changeLanguage)
+  addRow(tr("Support the author · QR","Поддержать автора · QR"), function()
     stop()
     capture = nil
     support.open()
   end)
-  vh.settings_row_add(tab, tr("Bind controller combo","Назначить на геймпаде"), function() startCapture(true) end)
-  vh.settings_row_add(tab, tr("Bind keyboard key","Назначить клавишу"), function() startCapture(false) end)
-  vh.settings_row_add(tab, tr("Keyboard · one wave","Клавиатура · одна волна"), function() mode(false) end)
-  vh.settings_row_add(tab, tr("Keyboard · toggle","Клавиатура · вкл/выкл"), function() mode(true) end)
-  vh.settings_row_add(tab, tr("Show controls","Показать настройки"), summary)
-  vh.settings_row_add(tab, tr("Resume timers","Возобновить таймеры"), timer.resume)
-  vh.settings_row_add(tab, tr("Reset controls","Сбросить настройки"), function()
+  addRow(tr("Bind controller combo","Назначить на геймпаде"), function() startCapture(true) end)
+  addRow(tr("Bind keyboard key","Назначить клавишу"), function() startCapture(false) end)
+  local nextMode = continuous and tr("Keyboard · one wave","Клавиатура · одна волна")
+                             or tr("Keyboard · toggle","Клавиатура · вкл/выкл")
+  addRow(nextMode, function() mode(not continuous) end)
+  addRow(tr("Show controls","Показать настройки"), summary)
+  addRow(tr("Resume timers","Возобновить таймеры"), timer.resume)
+  addRow(tr("Reset controls","Сбросить настройки"), function()
     if save("Pad", padDefault) then bindPad(padDefault) end
     if save("Key", default) then bind(default) end
     mode(false)
   end)
+end
+if tab then
+  buildSettings()
 else
   vh.log("Gold Lap: settings unavailable / " .. tostring(why) .. ". Press Page Down to rebind.")
 end
 -- ViceHook runs timers before frame handlers. Sample release before each batch
 -- so releasing either control cancels even a batch due on this exact frame.
 vh.on_frame(function()
+  if refreshSettings and tab then
+    refreshSettings = false
+    buildSettings()
+  end
   local p = vh.pad()
   local timerChord = timer.frame(p, support.active or capture ~= nil)
   if support.active then

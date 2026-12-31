@@ -1,5 +1,5 @@
 -- Local, read-only card. The PNG encodes the plain address with no payment request.
-local tr = require("language")
+local tr = require("language").text
 local address = "0x2ef42d1272dec1b774646cf5299b84bc498cf785"
 local card = {active=false}
 local qr, expires, ready, deadline

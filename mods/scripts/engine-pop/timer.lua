@@ -1,5 +1,5 @@
 -- Input and feedback only. GoldLapTimer.asi owns the game clocks.
-local tr = require("language")
+local tr = require("language").text
 local timer = {}
 local trigger, paused, deadline, nextBeat
 local held, overlap, ignore
@@ -28,6 +28,14 @@ vh.on("goldlap.timer.state", function(_, state)
     vh.notify(tr("Timers resumed", "Таймеры запущены"))
   elseif state == "auto" then
     vh.notify(tr("Timers resumed automatically", "Таймеры запущены автоматически"))
+  elseif state == "busy" then
+    vh.notify(tr("Try again when you have control", "Повтори, когда вернётся управление"))
+  elseif state == "unsupported" then
+    vh.notify(tr("Timer requires GTA VI 1.0.2.1 and ViceHook", "Для паузы нужны GTA VI 1.0.2.1 и ViceHook"))
+  elseif state == "conflict" then
+    vh.notify(tr("Timer busy or modified · Check other timer mods", "Таймер занят или изменён · Проверь другие моды таймера"))
+  elseif state == "read_error" then
+    vh.notify(tr("Cannot read timer · Try again", "Не удалось прочитать таймер · Повтори попытку"))
   else
     vh.notify(tr("Timer control unavailable · Check ViceHook.log","Пауза недоступна · Проверь ViceHook.log"))
   end

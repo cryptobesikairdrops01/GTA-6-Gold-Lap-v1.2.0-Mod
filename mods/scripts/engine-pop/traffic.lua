@@ -1,6 +1,6 @@
 -- GTA VI 1.0.2.1 / ViceHook 0.38.1. Use live script entities, never model names for identity.
 local n = vh.native
-local tr = require("language")
+local tr = require("language").text
 local engineBone = vh.joaat("engine")
 local ENGINE_TAG = 57  -- EXP_TAG_CAR_ENGINE. Never call EXPLODE_VEHICLE.
 local MAX_BLASTS, MAX_CHECKS = 5, 36
