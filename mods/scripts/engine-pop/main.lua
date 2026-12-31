@@ -2,6 +2,7 @@
 local traffic = require("traffic")
 local tr = require("language")
 local support = require("support")
+local timer = require("timer")
 local section = "EnginePop"
 local continuous = vh.config.get(section, "Continuous", false)
 local action, capture, held, blocked
@@ -16,10 +17,12 @@ local function bindPad(combo)
   for _, name in ipairs(buttons) do
     if b == name then
       trigger, button = t, b
+      timer.setEngineCombo(trigger, button)
       return
     end
   end
   trigger, button = "rt", "a"
+  timer.setEngineCombo(trigger, button)
 end
 bindPad(vh.config.get(section, "Pad", padDefault))
 
@@ -41,7 +44,8 @@ end
 
 local function summary()
   vh.notify((trigger .. "+" .. button):upper() .. tr(" · hold   /   ", " · удерживать   /   ") .. action ..
-            (continuous and tr(" · toggle"," · вкл/выкл") or tr(" · one wave"," · одна волна")))
+            (continuous and tr(" · toggle"," · вкл/выкл") or tr(" · one wave"," · одна волна")) ..
+            "   /   " .. timer.combo() .. tr(" · timer"," · таймер"))
 end
 
 local function activate()
@@ -165,6 +169,7 @@ if tab then
   vh.settings_row_add(tab, tr("Keyboard · one wave","Клавиатура · одна волна"), function() mode(false) end)
   vh.settings_row_add(tab, tr("Keyboard · toggle","Клавиатура · вкл/выкл"), function() mode(true) end)
   vh.settings_row_add(tab, tr("Show controls","Показать настройки"), summary)
+  vh.settings_row_add(tab, tr("Resume timers","Возобновить таймеры"), timer.resume)
   vh.settings_row_add(tab, tr("Reset controls","Сбросить настройки"), function()
     if save("Pad", padDefault) then bindPad(padDefault) end
     if save("Key", default) then bind(default) end
@@ -176,14 +181,15 @@ end
 -- ViceHook runs timers before frame handlers. Sample release before each batch
 -- so releasing either control cancels even a batch due on this exact frame.
 vh.on_frame(function()
+  local p = vh.pad()
+  local timerChord = timer.frame(p, support.active or capture ~= nil)
   if support.active then
     waitRelease = true
     support.frame()
     return
   end
   if capture then return end
-  local p = vh.pad()
-  local down = p and p[button] and p[trigger] >= (padHeld and 0.40 or 0.55)
+  local down = not (timerChord and button == "a") and p and p[button] and p[trigger] >= (padHeld and 0.40 or 0.55)
   if not down then
     if padHeld then stop() end
     waitRelease = false
@@ -212,4 +218,4 @@ vh.on_frame(function()
   end
 end)
 vh.every(5000, traffic.prune)
-vh.log("Gold Lap ready. Pad=" .. trigger .. "+" .. button .. ", key=" .. action .. ", continuous=" .. tostring(continuous))
+vh.log("Gold Lap ready. Pad=" .. trigger .. "+" .. button .. ", key=" .. action .. ", timer=" .. timer.combo() .. ", continuous=" .. tostring(continuous))

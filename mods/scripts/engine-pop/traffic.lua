@@ -62,7 +62,8 @@ local function hit(v, ped, own)
   if bike then
     if n("_UNNAMED::IS_THIS_MODEL_A_BICYCLE", model) then return false end
   elseif not n("VEHICLE::IS_THIS_MODEL_A_CAR", model) then
-    return false
+    if not n("VEHICLE::IS_THIS_MODEL_A_QUADBIKE", model) then return false end
+    bike = true -- fallback engine position is under the rider
   end
   local hp = n("VEHICLE::GET_VEHICLE_ENGINE_HEALTH", v)
   if not (hp > 0) then return false end
@@ -113,7 +114,7 @@ function traffic.press(continuous)
       repeating = true
       return vh.notify(tr("Gold Lap · Active once seated","Gold Lap · Включится в транспорте"))
     end
-    return vh.notify(tr("Get in a car or on a motorcycle","Сядь в машину или на мотоцикл"))
+    return vh.notify(tr("Get in a car or ride a bike or ATV","Сядь в машину, на мотоцикл или квадроцикл"))
   end
   takeOver(own)
   repeating = continuous
@@ -148,7 +149,7 @@ function traffic.tick()
   local nc = #pass.cars
   for _ = 1, MAX_CHECKS do
     if pass.i > nc + #pass.people then
-      if not repeating then vh.notify(tr("Gold Lap · Engines disabled — ","Gold Lap · Взрывов — ") .. pass.count) end
+      if not repeating then vh.notify(tr("Gold Lap · Engines disabled · ","Gold Lap · Взрывов · ") .. pass.count) end
       pass, nextPass = nil, vh.ticks() + 300
       return
     end
